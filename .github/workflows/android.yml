@@ -1,25 +1,72 @@
-name: Build Android APK
+name: Build GBA_MULTI Android APK
+
 on:
   push:
     branches: [ main ]
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - name: Checkout GBA_MULTI
+        uses: actions/checkout@v4
+
+      - name: Checkout mGBA Android source
+        uses: actions/checkout@v4
+        with:
+          repository: Gitsnup/mgba-android
+          ref: 8099fa2e0ec394ab57f99babec851480079f7f99
+          path: build-deps/mgba
+
+      - name: Checkout SDL 2.30.9
+        uses: actions/checkout@v4
+        with:
+          repository: libsdl-org/SDL
+          ref: c98c4fbff6d8f3016a3ce6685bf8f43433c3efcc
+          path: build-deps/SDL
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK and CMake
+        run: |
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;26.3.11579264" "cmake;3.22.1"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build debug APK
-        run: gradle assembleDebug
-      - uses: actions/upload-artifact@v4
+
+      - name: Brand the upstream Android frontend as GBA_MULTI
+        working-directory: build-deps/mgba/src/platform/android
+        run: |
+          sed -i 's/com.gitsnup.mgbaandroid/com.wfsbro.gbamulti/g' app/build.gradle
+          sed -i 's/android:label="mGBA"/android:label="GBA_MULTI"/g' app/src/main/AndroidManifest.xml
+
+      - name: Build native mGBA Android APK
+        working-directory: build-deps/mgba/src/platform/android
+        env:
+          SDL2_SRC: ${{ github.workspace }}/build-deps/SDL
+        run: ./build-apk.sh
+
+      - name: Stage APK
+        run: |
+          mkdir -p app/build/outputs/apk/debug
+          cp build-deps/mgba/src/platform/android/app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload GBA_MULTI APK
+        uses: actions/upload-artifact@v4
         with:
-          name: GBA_MULTI-debug
+          name: GBA_MULTI-mGBA-arm64-debug
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
