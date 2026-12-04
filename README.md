@@ -1,35 +1,39 @@
-# GBA_MULTI — Android Edition
+# GBA_MULTI — Android
 
-Native Android project for a Game Boy Advance emulator with local and internet multiplayer goals.
+GBA_MULTI is an Android GBA emulator project with a goal of adding real local Link Cable and internet multiplayer.
 
-## Current milestone: 0.2.0 interface + persistence foundation
+## Current build
 
-- Native Kotlin Android app shell.
-- Android Storage Access Framework ROM picker; selected URI is remembered across launches.
-- Touch gamepad layout (D-pad, A/B, L/R, Start/Select) with press/release tracking.
-- Basic settings stored locally: vibration preference, gamepad visibility preference, button opacity.
-- App-specific save-data directory prepared for future mGBA SRAM and state files.
-- GitHub Actions debug APK build.
+The Android APK workflow now builds a real mGBA Android frontend from the pinned Gitsnup Android port and SDL 2.30.9 source. The upstream Android frontend provides:
 
-**Important status:** this is still not a playable emulator. The touch controls currently track presses in the UI but do not yet send them to an emulator core. ROM files are selected but not executed. The save directory exists, but game saves are not yet produced. LAN and online buttons are status screens, not working multiplayer.
+- Native mGBA emulation (not a browser mock or placeholder core)
+- ARM64 Android build
+- Touch D-pad, A/B, L/R, Start and Select overlay
+- Aspect-correct game rendering
+- Cartridge battery saves, save states and emulator configuration in app storage
 
-## Core and Link Cable integration plan
+The APK is branded as **GBA_MULTI**. The emulator frontend is currently the upstream SDL-based Android interface; the old Kotlin screen in `app/src/main` is a prototype and is not the runtime used by this native mGBA APK.
 
-The target core is mGBA/libretro for Android ARM64. The upstream mGBA project does not provide an official Android port, and the stock libretro mGBA core documents no Netplay support. The independent mGBA Wi-Fi Link fork is an experimental two-player Multi-Pak implementation using RetroArch Netpacket; its published Android ARM64 build targets RetroArch and does not include internet relay/NAT traversal. We must choose and implement a compatible frontend bridge before calling it integrated.
+## Multiplayer status — important
 
-- Core: build/pin an ARM64 mGBA native library with NDK and connect its frame/input/audio/save APIs through JNI.
-- Touch input: map pointer down/up to the GBA key mask passed to the core each frame.
-- Saves: route cartridge SRAM and emulator save states to app-private storage.
-- LAN: implement/bridge the two-player Multi-Pak Link Cable transport and test with two physical Android devices.
-- Internet: add room signalling and a relay/transport path; do not assume LAN packets will traverse NAT.
-- Validation: run ROM compatibility tests, verify save persistence, then test two-player games on real devices.
+- **LAN Link Cable:** not yet integrated into this Android SDL frontend. The experimental mGBA Wi-Fi Link fork currently targets RetroArch's Netpacket interface; it is not automatically compatible with this Android frontend.
+- **Internet rooms:** `server/` contains an experimental two-player WebSocket room/signalling and packet-relay service. It is not deployed and is not yet connected to the emulator's serial Link Cable API. A relay server alone does not make GBA multiplayer work.
+- No multiplayer mode should be considered functional until two physical Android devices complete a real in-game Link Cable test.
 
 ## Build
 
-Push to main or run Actions -> Build Android APK. Download the GBA_MULTI-debug artifact from a completed workflow.
+Push to `main` or run **Actions → Build GBA_MULTI Android APK**. Download the artifact named `GBA_MULTI-mGBA-arm64-debug` from a completed workflow.
 
-Requirements for local builds: JDK 17, Android SDK 35, Gradle 8.9.
+The workflow checks out pinned source revisions of:
+- `Gitsnup/mgba-android` (mGBA source + Android SDL frontend)
+- `libsdl-org/SDL` 2.30.9
 
-## Legal
+Build prerequisites: JDK 17, Android SDK 34, NDK 26.3.11579264, CMake 3.22.1, Gradle 8.9.
 
-No ROMs or BIOS files are included. Users provide their own game files. This project is independent and is not affiliated with Nintendo. mGBA is MPL-2.0; retain upstream notices and source-offer requirements when integrating it.
+## Data and files
+
+The mGBA frontend stores configuration, cartridge saves and save states in its app-private storage. ROMs and BIOS files are not included. Select your own legally obtained game files in the emulator.
+
+## License and attribution
+
+mGBA and the Android port are MPL-2.0. SDL is zlib-licensed. Keep upstream license notices and source modifications available when distributing builds. GBA_MULTI is an independent community project and is not affiliated with Nintendo.
