@@ -1,0 +1,10 @@
+{
+  "name": "gba-multi-room-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Experimental WebSocket room signalling and bounded packet relay for GBA_MULTI",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "ws": "^8.18.0" }
+}
