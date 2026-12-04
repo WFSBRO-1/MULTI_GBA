@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#10151d">
+<title>GBA_MULTI</title>
+<link rel="preconnect" href="https://cdn.emulatorjs.org">
+<style>
+:root{color-scheme:dark;--bg:#10151d;--panel:#192330;--line:#2b3a4b;--green:#a6f36b;--muted:#91a0b2}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#263d4a 0,var(--bg) 58%);color:#eef4fa;font:15px system-ui, sans-serif;min-height:100vh}
+header{padding:22px 18px 12px;text-align:center}h1{margin:0;font-size:clamp(28px,7vw,42px);letter-spacing:3px}h1 span{color:var(--green)}header p{color:var(--muted);margin:7px 0}
+main{width:min(920px,100%);margin:auto;padding:12px 14px 40px}.panel{background:#192330eF;border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 12px 32px #0003}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.grow{flex:1;min-width:180px}
+button,.filelabel{border:1px solid #405367;background:#263648;color:#f5f8fc;padding:12px 16px;border-radius:12px;font-weight:650;cursor:pointer}
+button.primary,.filelabel{background:var(--green);border-color:var(--green);color:#13200c}
+button:disabled{opacity:.45;cursor:not-allowed}input[type=file]{display:none}
+small,.muted{color:var(--muted)}.status{display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}.dot{width:8px;height:8px;border-radius:50%;background:#e2b45a}
+#game{width:100%;min-height:260px;aspect-ratio:3/2;background:#080b10;border:1px solid #344354;border-radius:14px;overflow:hidden;position:relative}
+#game canvas{max-width:100%;height:auto!important}#game-placeholder{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#8393a5;padding:20px}
+h2{font-size:17px;margin:0 0 12px}.note{font-size:13px;line-height:1.55;color:var(--muted)}
+#emulator{width:100%;min-height:10px}footer{text-align:center;color:#718196;font-size:12px;padding:20px}
+@media(max-width:520px){.panel{padding:13px;border-radius:15px}button,.filelabel{flex:1;text-align:center}.row>*{min-width:0}}
+</style>
+</head>
+<body>
+<header><h1>GBA<span>_</span>MULTI</h1><p>Game Boy Advance · Browser Edition</p></header>
+<main>
+<section class="panel">
+ <div class="row"><div class="grow"><h2>🎮 Запуск игры</h2><div class="status"><i class="dot" id="status-dot"></i><span id="status">Ожидает ROM-файл</span></div></div>
+ <label class="filelabel" for="rom">Выбрать .gba</label><input id="rom" type="file" accept=".gba,.bin,.zip,application/octet-stream">
+ <button id="fullscreen" disabled>⛶ Экран</button></div>
+ <div id="game" style="margin-top:14px"><div id="game-placeholder"><div style="font-size:36px">🕹️</div><b>GBA_MULTI готов</b><small>Выбери свой ROM-файл, чтобы начать</small></div><div id="emulator"></div></div>
+ <p class="note">Игры и BIOS не входят в проект. Загружай только файлы, которыми имеешь право пользоваться. Для запуска страница должна открываться через HTTPS или локальный веб-сервер.</p>
+</section>
+<section class="panel">
+ <h2>🌐 Мультиплеер</h2>
+ <p class="note">Сетевой режим строится на Netplay через WebRTC. Для комнат нужен настроенный сервер Netplay; одна только статическая GitHub Pages-страница не может выступать таким сервером. Когда ROM запущен, открой сетевое меню эмулятора (значок 🌐), чтобы создать комнату или присоединиться.</p>
+ <div class="status"><i class="dot" id="net-dot"></i><span id="net-status">Сервер Netplay ещё не подключён</span></div>
+ <p class="note">В первой сборке это общий сетевой режим RetroArch: он передаёт управление игрокам, но не гарантирует точную эмуляцию оригинального GBA Link Cable для каждой игры.</p>
+</section>
+<section class="panel">
+ <h2>ℹ️ О проекте</h2>
+ <p class="note">GBA_MULTI — независимый браузерный интерфейс. Эмуляция выполняется движком EmulatorJS (RetroArch/WebAssembly). Проект не связан с Nintendo. ROM-файлы выбираются локально на устройстве.</p>
+</section>
+</main>
+<footer>GBA_MULTI · 0.1.0 · HTML5</footer>
+<script>
+const romInput=document.getElementById('rom');
+const statusText=document.getElementById('status');
+const statusDot=document.getElementById('status-dot');
+const placeholder=document.getElementById('game-placeholder');
+const fullBtn=document.getElementById('fullscreen');
+let currentRomUrl=null, started=false;
+function setStatus(text,ok=false){statusText.textContent=text;statusDot.style.background=ok?'#a6f36b':'#e2b45a'}
+romInput.addEventListener('change',()=>{
+ const file=romInput.files&&romInput.files[0]; if(!file)return;
+ if(currentRomUrl)URL.revokeObjectURL(currentRomUrl);
+ currentRomUrl=URL.createObjectURL(file);
+ startEmulator(currentRomUrl,file.name);
+});
+function startEmulator(url,name){
+ if(started){location.reload();return}
+ started=true;placeholder.style.display='none';setStatus('Загрузка '+name+'…');
+ window.EJS_player='#emulator';
+ window.EJS_core='gba';
+ window.EJS_gameName=name.replace(/\.[^.]+$/,'');
+ window.EJS_gameUrl=url;
+ window.EJS_pathtodata='https://cdn.emulatorjs.org/stable/data/';
+ window.EJS_startOnLoaded=true;
+ window.EJS_color='#a6f36b';
+ window.EJS_backgroundColor='#080b10';
+ window.EJS_fullscreenOnLoaded=false;
+ const s=document.createElement('script');s.src=window.EJS_pathtodata+'loader.js';
+ s.onload=()=>{setStatus('Эмулятор загружен',true);fullBtn.disabled=false};
+ s.onerror=()=>{setStatus('Не удалось загрузить движок');started=false;placeholder.style.display='grid'};
+ document.body.appendChild(s);
+}
+fullBtn.addEventListener('click',()=>{const el=document.getElementById('game');if(el.requestFullscreen)el.requestFullscreen()});
+if(location.protocol==='https:'){document.getElementById('net-status').textContent='HTTPS включён · ожидается запуск сетевого меню';document.getElementById('net-dot').style.background='#a6f36b'}
+</script>
+</body></html>
